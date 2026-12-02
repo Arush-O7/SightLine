@@ -51,7 +51,7 @@ def watch_console(page: Page) -> None:
     def on_console(msg):
         # expected answers: 401 when signed out, 402 for the deliberately declined test card
         if msg.type == "error" and not re.search(r"status of (401|402|404)", msg.text):
-            console_errors.append(msg.text)
+            console_errors.append(f"{msg.text} {msg.location.get('url', '')}")
 
     page.on("console", on_console)
     page.on("response", lambda r: r.status == 404 and console_errors.append(f"404 {r.url}"))
@@ -129,6 +129,52 @@ def run() -> None:
             expect(page.locator(".movie-card").nth(1)).to_be_visible()
 
         check("home: search filters and clears", search)
+
+        def evening_planner():
+            go(page, "/movie/ramayana-rise-of-a-legend")
+            page.locator(".day").nth(1).click()
+            expect(page.locator(".day").nth(1)).to_have_attribute("aria-selected", "true")
+            all_times = page.locator(".venue a.time").count()
+            finish = page.get_by_label("Finish by, Delhi time")
+            finish.fill("18:00")
+            expect(page).to_have_url(re.compile(r"finish=18%3A00"))
+            page.reload()
+            expect(finish).to_have_value("18:00")
+            matches = page.locator(".venue a.time")
+            assert 0 < matches.count() < all_times
+            for link in matches.all():
+                start = re.search(r"\.(\d{2})(\d{2})(?:\?|$)", link.get_attribute("href"))
+                assert start and int(start[1]) * 60 + int(start[2]) + 195 <= 18 * 60
+            finish.fill("00:01")
+            expect(matches).to_have_count(0)
+            page.get_by_role("button", name="Clear deadline").click()
+            expect(matches).to_have_count(all_times)
+
+        check("movie planner: finish deadline, shared URL and recovery", evening_planner)
+
+        def seat_priorities():
+            go(page, "/movie/ramayana-rise-of-a-legend")
+            page.locator(".day").nth(1).click()
+            page.get_by_role("button", name="Large screen", exact=True).click()
+            page.locator(".venue a.time").first.click()
+            priority = page.get_by_label("Find seats together")
+            priority.select_option("aisle")
+            pick = page.get_by_role("button", name="Pick for Me")
+            pick.click()
+            seats = page.locator(".seatmap-seat.picked")
+            expect(seats).to_have_count(2)
+            numbers = [int(s.get_attribute("data-seat")[1:]) for s in seats.all()]
+            assert numbers[1] == numbers[0] + 1 and set(numbers) & {1, 5, 6, 19, 20, 24}
+            priority.select_option("price")
+            pick.click()
+            expect(seats).to_have_count(2)
+            for seat in seats.all():
+                expect(seat).to_have_attribute("aria-label", re.compile("Front"))
+            # Clear the local selection before the checkout regression.
+            for button in page.locator(".side-foot .picked button").all()[::-1]:
+                button.click()
+
+        check("seat finder: adjacent aisle seats and cheapest price band", seat_priorities)
 
         def film_page():
             go(page, "/movie/ramayana-rise-of-a-legend")

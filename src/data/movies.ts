@@ -641,6 +641,10 @@ export function venueOf(show: Pick<Show, 'cinemaId' | 'screenId'>): { cinema: Ci
 // shows are listed in Delhi time, in the visitor's own format (17:55 or 5:55 PM)
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: TIME_ZONE });
 const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: TIME_ZONE });
+export function estimatedEnd(show: Show, runtimeMinutes: number): Date {
+  return new Date(show.start.getTime() + runtimeMinutes * 60_000);
+}
+
 export const formatTime = (d: Date) => timeFormat.format(d);
 export const formatDate = (d: Date) => dateFormat.format(d);
 

@@ -36,7 +36,7 @@ import {
   venueOf,
   type Show,
 } from '../data/movies';
-import { findBestSeats, getHall, getLayout, scoreColor, seatEye, type Seat } from '../lib/hall';
+import { findBestSeats, getHall, getLayout, scoreColor, seatEye, type Seat, type SeatPriority } from '../lib/hall';
 import { sortSeatIds, useStore } from '../lib/store';
 import { api, ApiFailure, errorMessage } from '../lib/api';
 import { middleSeat, showView, useBookedSeats, viewLabel } from '../lib/showView';
@@ -109,6 +109,7 @@ function Booking({ show }: { show: Show }) {
   const [pinId, setPinId] = useState<string | null>(startSeat);
   const [mode, setMode] = useState<ViewMode>('seat');
   const [viewSeatId, setViewSeatId] = useState<string | null>(startSeat);
+  const [priority, setPriority] = useState<SeatPriority>('view');
   const [heatmap, setHeatmap] = useState(false);
   const [lights, setLights] = useState<LightMode>('movie');
   const [audience, setAudience] = useState(false);
@@ -248,12 +249,14 @@ function Booking({ show }: { show: Show }) {
   }, [hop, toggle, focusSeat, mode]);
 
   const autoPick = () => {
-    const seats = findBestSeats(layout, occupied, party);
+    const seats = findBestSeats(layout, occupied, party, priority);
     if (!seats.length) {
-      say(`No ${party} seats left together — try a smaller group`);
+      say(priority === 'aisle' ? 'No aisle group fits. Try Best view or fewer seats.' : 'No seats fit this group. Try fewer seats.');
       return;
     }
     setSeats(show.id, seats.map((s) => s.id));
+    const total = seats.reduce((sum, seat) => sum + seat.zone.price + BOOKING_FEE, 0);
+    say(`${seats.map(seat => seat.id).join(', ')} · ${money(total)} including fees`);
     const mid = seats[Math.floor((seats.length - 1) / 2)];
     setPinId(mid.id);
     if (mode === 'seat') hallRef.current?.enterSeat(mid.id);
@@ -695,8 +698,12 @@ function Booking({ show }: { show: Show }) {
 
             <section className="autopick">
               <div>
-                <b>Not sure?</b>
-                <span>We’ll pick the best free seats together.</span>
+                <label htmlFor="seat-priority">Find seats together</label>
+                <select id="seat-priority" value={priority} onChange={event => setPriority(event.target.value as SeatPriority)}>
+                  <option value="view">Best view</option>
+                  <option value="aisle">Include an aisle seat</option>
+                  <option value="price">Lowest total price</option>
+                </select>
               </div>
               <div className="stepper" role="group" aria-label="Group size">
                 <button type="button" onClick={() => setParty((p) => p - 1)} disabled={party <= 1} aria-label="Fewer seats">

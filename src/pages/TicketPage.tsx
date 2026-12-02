@@ -5,7 +5,7 @@ import { ArrowLeft, CalendarPlus, CheckCircle2, Navigation, Printer } from 'luci
 import { Poster } from '../components/Art';
 import NotFound from './NotFound';
 import { directionsUrl } from '../data/cinemas';
-import { formatDate, formatRuntime, formatTime, getMovie, isLive, money, parseShow, type Movie, type Show, venueOf } from '../data/movies';
+import { estimatedEnd, formatDate, formatRuntime, formatTime, getMovie, isLive, money, parseShow, type Movie, type Show, venueOf } from '../data/movies';
 import { getHall, type HallConfig } from '../lib/hall';
 import { api, errorMessage, type Booking } from '../lib/api';
 import { sortSeatIds, useStore } from '../lib/store';
@@ -19,7 +19,7 @@ function downloadCalendar(booking: Booking, movie: Movie, show: Show, hall: Hall
   // commas, semicolons and backslashes are separators in calendar text
   const text = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`);
   const venue = venueOf(show);
-  const end = new Date(show.start.getTime() + movie.runtime * 60000);
+  const end = estimatedEnd(show, movie.runtime);
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

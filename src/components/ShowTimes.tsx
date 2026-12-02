@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { formatTime, type Show } from '../data/movies';
+import { dateKey, estimatedEnd, formatTime, getMovie, type Show } from '../data/movies';
 import { getLayout, scoreColor } from '../lib/hall';
 import { warmBooking } from '../lib/preload';
 import { middleSeat, showView, viewLabel } from '../lib/showView';
@@ -32,6 +32,9 @@ export default function ShowTimes({ cinema, screenId, shows, party, booked }: Pr
       <div className="time-row">
         {shows.map((show) => {
           const time = formatTime(show.start);
+          const movie = getMovie(show.movieId);
+          const end = movie && estimatedEnd(show, movie.runtime);
+          const endLabel = end ? `Est. end ${formatTime(end)}${dateKey(end) !== show.dateKey ? ' (+1 day)' : ''}` : '';
           if (show.start.getTime() < now) {
             return (
               <span key={show.id} className="time past" aria-disabled="true">
@@ -50,7 +53,7 @@ export default function ShowTimes({ cinema, screenId, shows, party, booked }: Pr
               className={`time ${view.fill.tone}`}
               onMouseEnter={warmBooking}
               onFocus={warmBooking}
-              aria-label={`${time}, ${cinema.name}, ${screen.name}, ${view.fill.label}, ${viewLabel(view, party)}`}
+              aria-label={`${time}, ${cinema.name}, ${screen.name}, ${view.fill.label}, ${viewLabel(view, party)}, ${endLabel}`}
             >
               <span className="time-top">
                 <b>{time}</b>
@@ -61,6 +64,7 @@ export default function ShowTimes({ cinema, screenId, shows, party, booked }: Pr
               <small>
                 <i className="dot" /> {view.fill.label}
               </small>
+              {endLabel && <small className="show-end">{endLabel}</small>}
             </Link>
           );
         })}

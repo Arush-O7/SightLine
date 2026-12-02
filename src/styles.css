@@ -1162,3 +1162,14 @@ span.actions { display: flex; justify-content: flex-end; }
   .comparison-slug { flex-wrap: wrap; padding: 0; }
   .comparison-frames article > p { margin-top: 5px; }
 }
+.finish-filter { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
+.finish-filter input, .autopick select { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; padding: 6px 8px; min-height: 36px; }
+.finish-note { margin: -2px 0 18px; }
+.time .show-end { color: var(--muted); white-space: normal; }
+.autopick label { font-weight: 600; }
+.autopick select { margin-top: 5px; max-width: 100%; font-size: .875rem; }
+.autopick { flex-wrap: wrap; }
+.autopick > div:first-child { min-width: min(145px, 100%); }
+@media (pointer: coarse) {
+  .finish-filter input, .autopick select { min-height: 44px; font-size: 16px; }
+}

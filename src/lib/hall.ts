@@ -352,19 +352,23 @@ export function scoreColor(score: number): string {
   return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 }
 
-/**
- * Find the best-scoring run of `count` free seats that sit together
- * (same row, same block, no gaps).
- */
-export function findBestSeats(layout: HallLayout, taken: Set<string>, count: number): Seat[] {
+export type SeatPriority = 'view' | 'aisle' | 'price';
+
+/** Rank contiguous free seats in one block, using view score to break price ties. */
+export function findBestSeats(layout: HallLayout, taken: Set<string>, count: number, priority: SeatPriority = 'view'): Seat[] {
+  if (!Number.isInteger(count) || count < 1) return [];
+  let bestPrice = Infinity;
   let best: Seat[] = [];
   let bestScore = -1;
   for (const row of layout.grid) {
     for (let start = 0; start + count <= row.length; start++) {
       const run = row.slice(start, start + count);
       if (run.some((s) => taken.has(s.id) || s.block !== run[0].block || s.accessible)) continue;
+      if (priority === 'aisle' && row[start - 1]?.block === run[0].block && row[start + count]?.block === run[0].block) continue;
+      const price = priority === 'price' ? run.reduce((sum, seat) => sum + seat.zone.price, 0) : 0;
       const avg = run.reduce((a, s) => a + layout.metrics[s.index].score, 0) / count;
-      if (avg > bestScore) {
+      if (price < bestPrice || (price === bestPrice && avg > bestScore)) {
+        bestPrice = price;
         bestScore = avg;
         best = run;
       }

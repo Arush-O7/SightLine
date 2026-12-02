@@ -6,7 +6,7 @@ import PartyPicker from '../components/PartyPicker';
 import ShowTimes from '../components/ShowTimes';
 import NotFound from './NotFound';
 import { directionsUrl, getCinema } from '../data/cinemas';
-import { KIND_LABEL, formatRuntime, getMovie, isLive, showsFor, upcomingDays, type ShowGroup } from '../data/movies';
+import { KIND_LABEL, estimatedEnd, parseDateKey, formatRuntime, getMovie, isLive, showsFor, upcomingDays, type ShowGroup } from '../data/movies';
 import { getLayout } from '../lib/hall';
 import { useBookedSeats } from '../lib/showView';
 import { useStore } from '../lib/store';
@@ -44,8 +44,17 @@ export default function MoviePage() {
   const party = useStore((s) => s.party);
 
   // the day's screenings in the chosen format, and what is already booked for the ones still to start
-  const groups = movie ? showsFor(movie, dayKey).filter((g) => format === 'All' || getLayout(g.hallId).config.format === format) : [];
+  const finish = params.get('finish') ?? '';
+  const hasDeadline = /^([01]\d|2[0-3]):[0-5]\d$/.test(finish);
+  const [hour, minute] = finish.split(':').map(Number);
+  const deadline = hasDeadline ? parseDateKey(dayKey).getTime() + (hour * 60 + minute) * 60_000 : null;
   const now = Date.now();
+  const groups = movie ? showsFor(movie, dayKey)
+    .filter(g => format === 'All' || getLayout(g.hallId).config.format === format)
+    .map(g => deadline === null ? g : {
+      ...g, shows: g.shows.filter(show => show.start.getTime() > now && estimatedEnd(show, movie.runtime).getTime() <= deadline),
+    })
+    .filter(g => g.shows.length) : [];
   const booked = useBookedSeats(groups.flatMap((g) => g.shows.filter((s) => s.start.getTime() > now).map((s) => s.id)));
 
   if (!movie) return <NotFound title="We couldn’t find that movie or show" />;
@@ -129,11 +138,17 @@ export default function MoviePage() {
               </button>
             ))}
           </div>
+          <label className="finish-filter">Finish by
+            <input type="time" aria-label="Finish by, Delhi time" value={hasDeadline ? finish : ''} onChange={e => setParam('finish', e.target.value || null)} />
+          </label>
+          {hasDeadline && <button type="button" className="btn btn-text" onClick={() => setParam('finish', null)}>Clear deadline</button>}
           <PartyPicker />
         </div>
         <p className="muted small showtimes-note">
           The number beside each time is the best view left for {party === 1 ? 'one seat' : `${party} seats together`}, out of 100.
         </p>
+
+        <p className="muted small finish-note">End times use the listed runtime in Delhi time. Allow extra time for trailers and intervals.</p>
 
         {byCinema.size ? (
           <div className="venue-list">
@@ -171,7 +186,7 @@ export default function MoviePage() {
           </div>
         ) : (
           <div className="no-results" role="status">
-            <p>No {format === 'All' ? '' : `${format.toLowerCase()} `}shows on this day. Try another day or format.</p>
+            <p>No {format === 'All' ? '' : `${format.toLowerCase()} `}shows on this day. {hasDeadline ? 'Try a later finish time or clear the deadline.' : 'Try another day or format.'}</p>
           </div>
         )}
       </section>
