@@ -71,26 +71,34 @@ def run() -> None:
 
         def home():
             go(page, "/")
-            expect(page.locator("h1")).to_have_text("Try any seat before you book")
+            expect(page.locator("h1")).to_have_text("The view from your seat.")
             expect(page.get_by_role("button", name="Browse Movies")).to_be_visible()
             page.screenshot(path=SHOTS / "01-home.png")
 
         check("home: headline and actions", home)
 
         def live_hall():
-            # the 3D hall loads after the page and starts its tour
-            expect(page.locator(".hx-still.off")).to_have_count(1, timeout=20000)
-            expect(page.locator(".hero-hall canvas")).to_have_count(1)
+            page.get_by_role("button", name="Try a 3D seat").click()
+            preview = page.get_by_role("dialog", name="Seat preview")
+            expect(preview).to_be_visible()
+            expect(preview.locator("canvas")).to_have_count(1, timeout=20000)
+            preview.get_by_role("button", name="Front row").click()
+            expect(preview.locator("[aria-live]")).to_contain_text("Seat A")
+            preview.press("Escape")
+            expect(preview).to_have_count(0)
+            expect(page.get_by_role("button", name="Try a 3D seat")).to_be_focused()
 
         check("home: the live 3D hall starts", live_hall)
 
         def seat_comparison():
-            shots = page.locator(".cmp img")
-            expect(shots).to_have_count(2)
-            shots.nth(1).scroll_into_view_if_needed()
-            page.wait_for_function("[...document.querySelectorAll('.cmp img')].every(i => i.complete && i.naturalWidth > 0)", timeout=15000)
+            guide = page.get_by_role("region", name="Front row to back row.")
+            expect(guide.locator("img")).to_have_count(3)
+            guide.get_by_role("button", name="View back row in 3D").click()
+            dialog = page.get_by_role("dialog")
+            expect(dialog.get_by_role("button", name="Back row")).to_have_attribute("aria-pressed", "true")
+            dialog.get_by_role("button", name="Close seat preview").click()
 
-        check("home: the two-seat comparison shows both views", seat_comparison)
+        check("home: comparing rows opens the matching 3D seat", seat_comparison)
 
         def how_it_works():
             tab = page.get_by_role("tab", name=re.compile("Sit in any seat"))
@@ -495,6 +503,23 @@ def run() -> None:
                 mpage.screenshot(path=SHOTS / f"phone-{name}.png")
 
             check(f"phone: {name} fits the screen", phone_page)
+
+        def mobile_cinema_finder():
+            go(mpage, "/")
+            mpage.get_by_role("button", name="Open navigation").click()
+            mpage.get_by_role("navigation", name="Mobile navigation").get_by_role("link", name="Cinemas").click()
+            search = mpage.get_by_role("searchbox", name="Search cinemas or neighbourhoods")
+            search.fill("Saket")
+            mpage.get_by_role("button", name="Large screen", exact=True).click()
+            expect(mpage.locator(".cinema-card")).to_have_count(2)
+            mpage.reload()
+            expect(search).to_have_value("Saket")
+            expect(mpage.locator(".cinema-card")).to_have_count(2)
+            search.fill("no matching cinema")
+            mpage.get_by_role("button", name="Clear filters").click()
+            expect(mpage.locator(".cinema-card")).to_have_count(8)
+
+        check("phone: navigation and shareable cinema finder", mobile_cinema_finder)
 
         def phone_inputs_16px():
             go(mpage, "/signup")

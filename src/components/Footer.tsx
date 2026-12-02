@@ -4,7 +4,6 @@ import { useStore } from '../lib/store';
 
 export default function Footer() {
   const user = useStore((s) => s.user);
-  const demo = useStore((s) => s.config?.demo);
   return (
     <footer className="footer">
       <div className="container footer-inner">
@@ -42,22 +41,13 @@ export default function Footer() {
             <Link to="/help#terms">Terms</Link>
             <Link to="/help#privacy">Privacy</Link>
             <Link to="/credits">Photo Credits</Link>
-            <a href="https://github.com/Arush-O7/SightLine" target="_blank" rel="noreferrer">
-              Source Code
-            </a>
-            {demo ? <Link to="/demo/inbox">Demo Inbox</Link> : null}
+
           </div>
         </nav>
       </div>
-      <div className="container footer-base">
-        <p className="muted small">
-          Demo product, not affiliated with any cinema or chain named here. Showtimes, live shows, prices and seat layouts are illustrative, and
-          payments run in test mode, so no money moves.
-        </p>
-        <p className="muted small">
-          Movie details from TMDB; this product uses the TMDB API but is not endorsed or certified by TMDB. Movie posters © their studios, from Wikipedia.
-          Photos of cinemas, lobbies and live shows from Wikimedia Commons (<Link to="/credits">credits</Link>).
-        </p>
+      <div className="container footer-base footer-colophon">
+        <span>© {new Date().getFullYear()} SightLine</span>
+        <Link to="/help#terms">Booking information</Link>
       </div>
     </footer>
   );

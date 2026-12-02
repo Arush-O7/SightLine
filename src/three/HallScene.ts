@@ -27,7 +27,7 @@ export interface SeatVisualState {
   heatmap: boolean;
 }
 
-const COLOR_VELVET = '#8a1a20';
+const COLOR_VELVET = '#65303b';
 const COLOR_OCCUPIED = '#3b0f13';
 const ORBIT_FOV = 40;
 const SEAT_FOV = 64;
@@ -57,18 +57,28 @@ function paint(g: THREE.BufferGeometry, shade: number) {
 function buildSeatGeometry(): THREE.BufferGeometry {
   const cushion = new RoundedBoxGeometry(0.5, 0.15, 0.5, 3, 0.055);
   cushion.translate(0, 0.45, -0.03);
-  const back = new RoundedBoxGeometry(0.5, 0.7, 0.13, 3, 0.055);
-  back.rotateX(0.16);
-  back.translate(0, 0.83, 0.27);
-  const head = new RoundedBoxGeometry(0.36, 0.17, 0.09, 2, 0.04);
-  head.rotateX(0.16);
-  head.translate(0, 1.1, 0.25);
+  // A shallow wrap and a crowned shoulder give the backrest a recognisable upholstered profile.
+  const back = new RoundedBoxGeometry(0.52, 0.68, 0.14, 3, 0.067);
+  const position = back.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const edge = (x / 0.26) ** 2;
+    position.setXYZ(i, x * (0.96 + y * 0.1), y - edge * Math.max(0, y) * 0.16, position.getZ(i) - edge * 0.055);
+  }
+  back.computeVertexNormals();
+  back.rotateX(0.13);
+  back.translate(0, 0.83, 0.23);
+  const shell = back.clone().scale(1.015, 0.984, 1).translate(0, -0.003, 0.022);
+  const pad = new RoundedBoxGeometry(0.082, 0.055, 0.44, 2, 0.026);
+  pad.translate(-0.285, 0.657, -0.008);
+  const rightPad = pad.clone().translate(0.57, 0, 0);
   const armL = new RoundedBoxGeometry(0.075, 0.24, 0.5, 2, 0.03);
   armL.translate(-0.285, 0.52, 0.0);
   const armR = armL.clone().translate(0.57, 0, 0);
   const base = new THREE.BoxGeometry(0.4, 0.4, 0.38);
   base.translate(0, 0.2, 0.02);
-  const parts = [paint(cushion, 1), paint(back, 0.92), paint(head, 1.12), paint(armL, 0.1), paint(armR, 0.1), paint(base, 0.07)];
+  const parts = [paint(cushion, 1), paint(back, 0.92), paint(shell, 0.53), paint(pad, 0.22), paint(rightPad, 0.22), paint(armL, 0.1), paint(armR, 0.1), paint(base, 0.07)];
   const merged = mergeGeometries(parts, false)!;
   merged.computeBoundingSphere();
   merged.computeBoundingBox();
@@ -112,7 +122,6 @@ export class HallScene {
   private controls: OrbitControls;
   private raycaster = new THREE.Raycaster();
   private last = 0;
-  private time = 0;
   private raf = 0;
   private disposed = false;
   private resizeObserver: ResizeObserver;
@@ -122,7 +131,6 @@ export class HallScene {
   private marker!: THREE.Mesh;
   private screenMat!: THREE.MeshBasicMaterial;
   private screenTex!: THREE.CanvasTexture;
-  private beamMat!: THREE.MeshBasicMaterial;
   private glowMats: THREE.MeshBasicMaterial[] = [];
   private lampMats: THREE.MeshBasicMaterial[] = [];
   private ambient!: THREE.AmbientLight;
@@ -159,6 +167,8 @@ export class HallScene {
   /** Call after drawing new art onto the screen canvas passed to the constructor. */
   refreshScreen() {
     this.screenTex.needsUpdate = true;
+    const [r, g, b] = averageColor(this.screenTex.image);
+    this.screenLight.color.setRGB(lerp(1, r, 0.75), lerp(1, g, 0.75), lerp(1, b, 0.75));
   }
 
   constructor(container: HTMLElement, layout: HallLayout, screenImage: HTMLCanvasElement, events: HallSceneEvents = {}) {
@@ -307,7 +317,7 @@ export class HallScene {
 
     // walls: single-sided, so whichever wall is between you and the hall simply disappears
     const wallTex = canvasTexture(256, 512, (ctx) => {
-      ctx.fillStyle = '#181615';
+      ctx.fillStyle = '#443a38';
       ctx.fillRect(0, 0, 256, 512);
       const g = ctx.createLinearGradient(0, 0, 256, 0);
       g.addColorStop(0, 'rgba(0,0,0,0.5)');
@@ -318,7 +328,10 @@ export class HallScene {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 256, 512);
       ctx.fillStyle = 'rgba(255,255,255,0.025)';
-      for (let y = 0; y < 512; y += 6) ctx.fillRect(0, y, 256, 1);
+      for (let y = 0; y < 512; y += 3) ctx.fillRect(0, y, 256, 1);
+      ctx.fillStyle = '#211e1e';
+      ctx.fillRect(0, 0, 3, 512);
+      for (let y = 45; y < 512; y += 90) ctx.fillRect(0, y, 256, 2);
     });
     wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
     const sideTex = wallTex.clone();
@@ -355,7 +368,18 @@ export class HallScene {
     plane(W, H, new THREE.MeshStandardMaterial({ map: curtainTex, roughness: 1 }), [0, H / 2, zFront]);
 
     // ceiling
-    plane(W, len, new THREE.MeshStandardMaterial({ color: '#0c0b0b', roughness: 1 }), [0, H, midZ], 0, Math.PI / 2);
+    const ceiling = canvasTexture(128, 128, ctx => {
+      ctx.fillStyle = '#312e2d';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#1c1918';
+      ctx.fillRect(0, 0, 2, 128);
+      ctx.fillRect(0, 0, 128, 2);
+      for (let y = 5; y < 128; y += 4)
+        for (let x = 5; x < 128; x += 4) ctx.fillRect(x, y, 1, 1);
+    });
+    ceiling.wrapS = ceiling.wrapT = THREE.RepeatWrapping;
+    ceiling.repeat.set(Math.round(W / 1.8), Math.round(len / 1.8));
+    plane(W, len, new THREE.MeshStandardMaterial({ map: ceiling, roughness: 1 }), [0, H, midZ], 0, Math.PI / 2);
 
     // ceiling down-lights
     const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.86, 0.66) });
@@ -407,7 +431,7 @@ export class HallScene {
       for (const side of [-1, 1]) {
         const rotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
         plane(1.9, 3.4, glowMat, [side * (W / 2 - 0.02), y, z], rotY).renderOrder = 2;
-        plane(0.09, 1.25, stripMat, [side * (W / 2 - 0.035), y, z], rotY);
+        plane(0.06, 0.62, stripMat, [side * (W / 2 - 0.035), y, z], rotY);
       }
     }
 
@@ -453,30 +477,9 @@ export class HallScene {
       }
     }
 
-    // projector port and beam
+    // Projection booth window
     const port: [number, number, number] = [0, H - 0.75, zBack - 0.03];
     plane(0.5, 0.26, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.6, 3.2) }), port, Math.PI);
-    const s = cfg.screen;
-    const corners = [
-      [-s.width / 2, s.bottom, 0],
-      [s.width / 2, s.bottom, 0],
-      [s.width / 2, s.bottom + s.height, 0],
-      [-s.width / 2, s.bottom + s.height, 0],
-    ];
-    const beamGeo = new THREE.BufferGeometry();
-    beamGeo.setAttribute('position', new THREE.Float32BufferAttribute([...port, ...corners.flat()], 3));
-    beamGeo.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
-    this.beamMat = new THREE.MeshBasicMaterial({
-      color: '#b9cdff', // projector-beam (DESIGN.md)
-      transparent: true,
-      opacity: 0.03,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const beam = new THREE.Mesh(beamGeo, this.beamMat);
-    beam.renderOrder = 3;
-    this.scene.add(beam);
   }
 
   private buildScreen(image: HTMLCanvasElement) {
@@ -497,7 +500,6 @@ export class HallScene {
     this.screenTex = new THREE.CanvasTexture(image);
     this.screenTex.colorSpace = THREE.SRGBColorSpace;
     this.screenTex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    this.screenTex.repeat.set(0.94, 0.94);
     this.screenMat = new THREE.MeshBasicMaterial({ map: this.screenTex });
     const screen = new THREE.Mesh(curved(s.width, s.height), this.screenMat);
     screen.position.set(0, cy, 0);
@@ -516,21 +518,25 @@ export class HallScene {
     const [sx, sz] = L.config.seatScale;
     const n = L.seats.length;
 
+    const weave = canvasTexture(128, 128, ctx => {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#d7d5d3';
+      for (let y = 0; y < 128; y += 4) {
+        for (let x = (y / 4) % 2; x < 128; x += 4) ctx.fillRect(x, y, 2, 1);
+      }
+    });
+    weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
+    weave.repeat.set(2, 2);
     const seatMat = new THREE.MeshPhysicalMaterial({
+      map: weave,
       vertexColors: true,
       roughness: 0.9,
       metalness: 0,
-      sheen: 1,
-      sheenRoughness: 0.45,
-      sheenColor: new THREE.Color('#ff7a6b'),
+      sheen: 0.45,
+      sheenRoughness: 0.84,
+      sheenColor: new THREE.Color('#b58d89'),
     });
-    // let each seat's own colour glow a little, so states stay readable with the lights down
-    seatMat.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vColor.rgb * 0.1;',
-      );
-    };
     this.seatMesh = new THREE.InstancedMesh(buildSeatGeometry(), seatMat, n);
     this.seatMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
 
@@ -587,8 +593,7 @@ export class HallScene {
   private seatColor(seat: Seat): THREE.Color {
     const { occupied, selected, heatmap, focusId } = this.state;
     const c = this.tmpColor;
-    // selected seats are lit well past white so they read as "glowing" in a dark room
-    if (selected.has(seat.id)) c.setRGB(2.6, 1.95, 1.05);
+    if (selected.has(seat.id)) c.set('#f3cc89');
     else if (occupied.has(seat.id)) c.set(COLOR_OCCUPIED);
     else if (heatmap) c.set(scoreColor(this.layout.metrics[seat.index].score));
     else c.set(COLOR_VELVET);
@@ -672,8 +677,7 @@ export class HallScene {
     return this.mode;
   }
 
-  /** Sits in a seat. `glide` sets how long a seat-to-seat move takes, for slower, cinematic tours. */
-  enterSeatView(seatId: string, glide?: number) {
+  enterSeatView(seatId: string, entrance: 'direct' | 'overhead' = 'direct') {
     const seat = this.layout.byId.get(seatId);
     if (!seat) return;
     const hop = this.mode === 'seat';
@@ -691,7 +695,21 @@ export class HallScene {
     this.baseYaw = pose.yaw;
     this.basePitch = pose.pitch;
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.pitch, pose.yaw, 0, 'YXZ'));
-    this.startFlight(pose.eye, q, this.seatFov, hop ? (glide ?? 0.55) : 1.5, 0);
+    if (entrance === 'overhead' && !this.reducedMotion) {
+      const { width, zFront, zBack, height } = this.layout;
+      const middle = new THREE.Vector3(0, 0, (zFront + zBack) / 2);
+      const halfAngle = THREE.MathUtils.degToRad(ORBIT_FOV / 2);
+      const altitude = height + Math.max(zBack - zFront, width / this.camera.aspect) * 0.55 / Math.tan(halfAngle);
+      this.camera.position.set(0, altitude, middle.z + 0.8);
+      this.camera.lookAt(middle);
+      const aboveRow = new THREE.Vector3(seat.x, height + 4, seat.z + 0.4);
+      const aim = new THREE.Vector3(seat.x, seat.y, seat.z - 4);
+      this.startFlight(aboveRow, this.lookQuat(aboveRow, aim), 52, 0.86, 0, () => {
+        this.startFlight(pose.eye, q, SEAT_FOV, 0.82);
+      });
+    } else {
+      this.startFlight(pose.eye, q, SEAT_FOV, hop ? 0.45 : 0.8);
+    }
     this.marker.visible = false;
     this.setHover(null);
     this.renderer.domElement.style.cursor = 'grab';
@@ -879,17 +897,16 @@ export class HallScene {
   }
 
   /** t = 0 is house lights up, t = 1 is the film running */
-  private applyLights(t: number, flicker = 1) {
-    this.ambient.intensity = lerp(1.55, 0.3, t);
-    this.hemi.intensity = lerp(1.25, 0.22, t);
-    this.keyLight.intensity = lerp(1.7, 0.12, t);
-    this.screenLight.intensity = lerp(5, 17, t) * flicker * (this.layout.config.screen.width / 14);
-    this.screenMat.color.setScalar(lerp(0.88, 0.98, t) * (1 + (flicker - 1) * 0.5));
-    this.beamMat.opacity = lerp(0.008, 0.014, t) * flicker;
-    this.glowMats.forEach((m) => (m.opacity = lerp(0.9, 0.16, t)));
+  private applyLights(t: number) {
+    this.ambient.intensity = lerp(1.4, 0.55, t);
+    this.hemi.intensity = lerp(1.1, 0.48, t);
+    this.keyLight.intensity = lerp(1.5, 0.45, t);
+    this.screenLight.intensity = lerp(5, 17, t) * (this.layout.config.screen.width / 14);
+    this.screenMat.color.setScalar(lerp(0.88, 0.98, t));
+    this.glowMats.forEach((m) => (m.opacity = lerp(0.48, 0.12, t)));
     this.lampMats[0].color.setRGB(1, 0.86, 0.66).multiplyScalar(lerp(1.7, 0.1, t));
     this.lampMats[1].color.setRGB(1.9, 1.15, 0.55).multiplyScalar(lerp(1, 0.3, t));
-    this.bloom.strength = lerp(0.3, 0.2, t);
+    this.bloom.strength = lerp(0.14, 0.09, t);
   }
 
   private frame = (now: number) => {
@@ -897,8 +914,6 @@ export class HallScene {
     this.raf = requestAnimationFrame(this.frame);
     const dt = Math.min(0.1, this.last ? (now - this.last) / 1000 : 0.016);
     this.last = now;
-    this.time += dt;
-    const time = this.time;
 
     // camera
     if (this.flight) {
@@ -933,18 +948,8 @@ export class HallScene {
     // lights ease between "house lights up" and "movie playing"
     const goal = this.lightMode === 'movie' ? 1 : 0;
     this.lightT += (goal - this.lightT) * Math.min(1, dt * 3.2);
-    const flicker = this.reducedMotion ? 1 : 1 + Math.sin(time * 2.3) * 0.035 + Math.sin(time * 5.1) * 0.02;
-    this.applyLights(this.lightT, flicker);
-
-    // slow drift across the key art so the screen feels alive
-    if (this.reducedMotion) this.screenTex.offset.set(0.03, 0.03);
-    else this.screenTex.offset.set(0.03 + Math.sin(time * 0.11) * 0.028, 0.03 + Math.cos(time * 0.083) * 0.028);
-
-    if (this.marker.visible && this.marker.userData.base) {
-      const b = this.marker.userData.base as THREE.Vector3;
-      this.marker.position.set(b.x, b.y + Math.sin(time * 3) * 0.07, b.z);
-      this.marker.rotation.y = time * 1.6;
-    }
+    this.applyLights(this.lightT);
+    if (this.marker.visible) this.marker.position.copy(this.marker.userData.base);
 
     this.composer.render(dt);
     this.renderPip();

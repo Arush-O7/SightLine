@@ -25,7 +25,7 @@ export default function CreditsPage() {
       <h1>Photo credits</h1>
       <p className="muted credits-intro">
         Photos of cinemas and live shows come from Wikimedia Commons under the
-        licences listed. Pictures of auditoriums are rendered from SightLine’s
+        licences listed. The homepage cinema interior and the mountain landscape used as a projection reference are generated artwork. Seat previews are rendered from SightLine’s
         own 3D models. Movie posters are the films’ official theatrical posters,
         from TMDB when the server has a TMDB key and otherwise from Wikipedia.
         This product uses the TMDB API but is not endorsed or certified by TMDB.

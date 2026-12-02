@@ -1,7 +1,12 @@
+import { paintPhoto } from './art';
 import { useStore } from './store';
 import type { Movie } from '../data/movies';
 
-/** The picture to show on the 3D screen: TMDB's backdrop for a movie, or a live show's photo. */
-export function screenPhoto(movie: Movie): string | null {
-  return useStore.getState().media[movie.id]?.backdrop ?? movie.photo?.src ?? null;
+export const referenceFrame = '/halls/projection-landscape.jpg';
+
+/** Use venue artwork when available, falling back to the local projection reference. */
+export async function paintScreen(canvas: HTMLCanvasElement, movie: Movie): Promise<boolean> {
+  const still = useStore.getState().media[movie.id]?.backdrop ?? movie.photo?.src;
+  if (still && await paintPhoto(canvas, still)) return true;
+  return paintPhoto(canvas, referenceFrame);
 }

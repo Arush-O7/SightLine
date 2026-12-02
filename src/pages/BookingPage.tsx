@@ -111,7 +111,7 @@ function Booking({ show }: { show: Show }) {
   const [viewSeatId, setViewSeatId] = useState<string | null>(startSeat);
   const [heatmap, setHeatmap] = useState(false);
   const [lights, setLights] = useState<LightMode>('movie');
-  const [audience, setAudience] = useState(true);
+  const [audience, setAudience] = useState(false);
   const party = useStore((s) => s.party);
   const setParty = useStore((s) => s.setParty);
   const [toast, setToast] = useState<string | null>(null);
@@ -476,7 +476,7 @@ function Booking({ show }: { show: Show }) {
               <>
                 <div className="stage-caption">
                   <i className={focusPicked ? 'on' : ''} />
-                  View from {viewSeat.id}
+                  View from {viewSeat.id} · {layout.metrics[viewSeat.index].distance.toFixed(1)} m
                   <span>Drag or Shift + arrows to look around</span>
                 </div>
                 <div className="hop" aria-label="Move to a neighbouring seat">

@@ -1,17 +1,16 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Box, MapPin, Search, Ticket } from 'lucide-react';
 import { Backdrop, Poster } from '../components/Art';
 import EventCard from '../components/EventCard';
 import MovieCard from '../components/MovieCard';
 import ResumeBooking from '../components/ResumeBooking';
 import { CINEMAS } from '../data/cinemas';
 import { sized } from '../data/photos';
-import { EVENTS, MOVIES, languages, crowdFor, dayKey, formatDate, formatTime, showsFor, upcomingDays, venueOf, type Show } from '../data/movies';
-import { getLayout, type HallLayout, type Seat } from '../lib/hall';
+import { EVENTS, MOVIES, languages, dayKey, formatDate, formatTime, showsFor, upcomingDays, venueOf, type Show } from '../data/movies';
+import RowComparison from '../components/RowComparison';
+import SeatPreview from '../components/SeatPreview';
 import { useTitle } from '../lib/useTitle';
-
-const HeroHall = lazy(() => import('../components/HeroHall'));
 
 /** The soonest bookable show of a movie in a given hall model, anywhere in the city. */
 function nextShowIn(movieId: string, hallId: string): Show | null {
@@ -26,15 +25,6 @@ function nextShowIn(movieId: string, hallId: string): Show | null {
     if (hit) return hit;
   }
   return null;
-}
-
-/** Four seats that show the range of views in a hall, for the hero's camera tour. */
-function tourSeats(layout: HallLayout, taken: Set<string>): Seat[] {
-  const g = layout.grid;
-  const free = (r: number, from: number) => g[r].slice(from).find((s) => !taken.has(s.id)) ?? g[r][from];
-  const middle = (r: number) => Math.floor(g[r].length / 2);
-  const front = Math.min(2, g.length - 1);
-  return [layout.byId.get(layout.bestSeatId)!, free(Math.floor(g.length * 0.55), 1), free(g.length - 1, middle(g.length - 1)), free(front, middle(front))];
 }
 
 const STEPS = [
@@ -52,7 +42,7 @@ const STEPS = [
   },
   {
     title: 'Book and keep the view',
-    body: 'Pay by UPI or card. Your ticket carries a QR code and a picture of the view from the seat you chose.',
+    body: 'Try checkout with a test UPI ID or card. Your ticket carries a QR code and a picture of the view from the seat you chose.',
     img: '/home/step-book.jpg',
     alt: 'A ticket with the movie poster, date, cinema, seat M11 and a QR code',
   },
@@ -74,18 +64,17 @@ export default function Home() {
       { replace: true },
     );
   const moviesRef = useRef<HTMLElement>(null);
+  const section = params.get('section');
   useEffect(() => {
-    if (params.get('section') === 'movies') requestAnimationFrame(() => moviesRef.current?.scrollIntoView({ block: 'start' }));
-  }, [params]);
+    if (section === 'movies') requestAnimationFrame(() => moviesRef.current?.scrollIntoView({ block: 'start' }));
+  }, [section]);
 
   const today = dayKey();
   const featured = MOVIES[0];
-  const heroShow = useMemo(() => nextShowIn(featured.id, 'h2'), [featured.id]);
-  const heroLayout = getLayout(heroShow?.hallId ?? 'h2');
-  const heroTaken = useMemo(() => (heroShow ? crowdFor(heroShow, heroLayout) : new Set<string>()), [heroShow, heroLayout]);
-  const tour = useMemo(() => tourSeats(heroLayout, heroTaken), [heroLayout, heroTaken]);
+  const heroShow = useMemo(() => featured ? nextShowIn(featured.id, 'h2') : null, [featured]);
   const heroVenue = heroShow ? venueOf(heroShow) : null;
-  const [live, setLive] = useState(false);
+  const [preview, setPreview] = useState<number | null>(null);
+
   const [stepIndex, setStepIndex] = useState(0);
 
   const cinemaCount = (movieId: string) => new Set(showsFor(MOVIES.find((x) => x.id === movieId)!, today).map((g) => g.cinemaId)).size;
@@ -98,47 +87,29 @@ export default function Home() {
 
   return (
     <>
-      <section className="hx" aria-labelledby="home-title">
-        <div className="hx-stage">
-          <Backdrop movie={featured} priority className={`hx-still ${live ? 'off' : ''}`} />
-          <Suspense fallback={null}>
-            <HeroHall
-              layout={heroLayout}
-              movie={featured}
-              occupied={heroTaken}
-              tour={tour}
-              onReady={() => setLive(true)}
-            />
-          </Suspense>
-        </div>
-        <div className="hx-scrim" />
-
-        <div className="container hx-grid">
-          <div className="hx-copy">
-            <h1 id="home-title" className="hx-title">
-              <span>Try any seat</span> <span>before you book</span>
-            </h1>
-            <p className="hx-lede">
-              Every auditorium in Delhi’s cinemas, rebuilt in 3D to scale. Sit in any seat, see the screen exactly as it looks from there,
-              then book the one you like.
-            </p>
-            <div className="hx-cta">
-              <button
-                type="button"
-                className="btn btn-primary btn-lg"
-                onClick={() => moviesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              >
-                Browse Movies
-              </button>
-              <Link className="btn btn-glass btn-lg" to="/cinemas">
-                Explore Cinemas
-              </Link>
+      <section className="marquee" aria-labelledby="home-title">
+        <img className="marquee-photo" src="/home/auditorium.jpg" fetchPriority="high" alt="" />
+        <div className="container marquee-inner">
+          <div className="marquee-copy">
+            <p className="programme-label"><MapPin size={15} aria-hidden="true" /> Delhi cinema guide</p>
+            <h1 id="home-title">The view from <em>your seat.</em></h1>
+            <p className="marquee-lede">Find a film in Delhi. Step inside a model auditorium and see how the screen looks from your row.</p>
+            <div className="marquee-actions">
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => moviesRef.current?.scrollIntoView({ block: 'start' })}><Ticket size={18} />Browse Movies</button>
+              {featured && <button type="button" className="btn btn-glass btn-lg" onClick={() => setPreview(1)}><Box size={18} />Try a 3D seat</button>}
             </div>
             <ResumeBooking />
           </div>
-
+          {heroShow && heroVenue && (
+            <div className="marquee-show">
+              <div className="marquee-film"><span className="programme-label">Featured screening</span><strong>{featured.title}</strong></div>
+              <div className="marquee-venue"><span>{heroVenue.cinema.name}</span><small>{formatDate(heroShow.start)} · {formatTime(heroShow.start)}</small></div>
+              <Link className="screening-link" to={`/book/${heroShow.id}`}>Explore seats</Link>
+            </div>
+          )}
         </div>
       </section>
+      {preview !== null && featured && <SeatPreview initialIndex={preview} movie={featured} onClose={() => setPreview(null)} />}
 
       <section className="container hs" ref={moviesRef} id="movies">
         <div className="hs-head">
@@ -187,38 +158,7 @@ export default function Home() {
         )}
       </section>
 
-      <section className="container hs" aria-labelledby="compare-title">
-        <div className="hs-head">
-          <div>
-            <h2 id="compare-title" className="display">
-              Same hall, two seats
-            </h2>
-            <p className="muted hs-lede">
-              A seat map tells you where you’ll sit. SightLine shows what you’ll see from there: first from the front row, then from the
-              best seat in the house.
-            </p>
-          </div>
-        </div>
-        <div className="cmp">
-          <img
-            src="/home/front-row.jpg"
-            width={1780}
-            height={980}
-            loading="lazy"
-            decoding="async"
-            alt="The screen seen from the front row, seat C11: it towers above you and spills past both edges of your view"
-          />
-          <img
-            src="/home/best-seat.jpg"
-            width={1780}
-            height={980}
-            loading="lazy"
-            decoding="async"
-            alt="The screen seen from the best seat, M11: the whole picture sits at eye level, framed by the hall"
-          />
-        </div>
-
-      </section>
+      <RowComparison onPreview={featured ? setPreview : undefined} />
 
       <section className="container hs" aria-labelledby="how-title">
         <div className="hs-head">
@@ -226,7 +166,7 @@ export default function Home() {
             <h2 id="how-title" className="display">
               How it works
             </h2>
-            <p className="muted">From a movie to the right seat in under a minute, on a phone or a laptop.</p>
+            <p className="muted">Choose a screening, compare seats and try checkout.</p>
           </div>
         </div>
         <div className="how">
@@ -334,7 +274,7 @@ export default function Home() {
             <div className="home-close-copy">
               <h2 className="display">{featured.title}</h2>
               <p>
-                Playing next at {heroVenue?.cinema.name}, {heroShow.dateKey === today ? 'today' : formatDate(heroShow.start)} at{' '}
+                Featured at {heroVenue?.cinema.name}, {heroShow.dateKey === today ? 'today' : formatDate(heroShow.start)} at{' '}
                 {formatTime(heroShow.start)}. Pick your seat in 3D before you pay.
               </p>
               <div className="home-close-cta">

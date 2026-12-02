@@ -1,19 +1,9 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Ticket } from 'lucide-react';
+import { Menu, Ticket } from 'lucide-react';
 import { useStore } from '../lib/store';
 
-/**
- * The SightLine mark: a curved cinema screen seen in perspective, the way it looks from one
- * particular seat, with that seat in Tungsten beneath the screen's near edge.
- */
-export function LogoMark({ size = 26 }: { size?: number }) {
-  return (
-    <svg className="logo-mark" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
-      <path d="M8 17C24 13 40 10 56 8V40C40 38 24 36 8 33Z" fill="currentColor" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M34 48a5 5 0 0 1 5-5h10a5 5 0 0 1 5 5v8H34Z" fill="var(--accent)" />
-      <rect x="30" y="52" width="28" height="10" rx="4.5" fill="var(--accent)" />
-    </svg>
-  );
+function LogoMark() {
+  return <img className="logo-mark" src="/brand/sightline-mark-on-dark.svg" width="35" height="35" alt="" />;
 }
 
 export function Logo() {
@@ -23,6 +13,15 @@ export function Logo() {
       <span className="logo-word">SightLine</span>
     </span>
   );
+}
+
+function MainLinks() {
+  return <>
+    <NavLink to="/" end>Movies</NavLink>
+    <NavLink to="/events">Live Shows</NavLink>
+    <NavLink to="/cinemas">Cinemas</NavLink>
+    <NavLink to="/help">Help</NavLink>
+  </>;
 }
 
 export default function Nav() {
@@ -40,12 +39,7 @@ export default function Nav() {
           <Logo />
         </Link>
         <nav className="nav-links" aria-label="Main">
-          <NavLink to="/" end>
-            Movies
-          </NavLink>
-          <NavLink to="/events">Live Shows</NavLink>
-          <NavLink to="/cinemas">Cinemas</NavLink>
-          <NavLink to="/help">Help</NavLink>
+          <MainLinks />
           {user ? (
             <>
               {user.role === 'admin' ? (
@@ -67,7 +61,17 @@ export default function Nav() {
               Sign In
             </Link>
           ) : null}
+          <button type="button" className="mobile-menu-button" popoverTarget="mobile-menu" aria-label="Open navigation"><Menu size={21} /></button>
         </nav>
+        <div popover="auto" id="mobile-menu" onClick={e => {
+          if (e.target instanceof Element && e.target.closest('a')) e.currentTarget.hidePopover();
+        }}>
+          <nav aria-label="Mobile navigation">
+            <MainLinks />
+            {user && <NavLink to="/account">Account</NavLink>}
+            {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+          </nav>
+        </div>
       </div>
     </header>
   );

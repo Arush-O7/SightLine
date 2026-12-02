@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="786" viewBox="0 0 1080 786" role="img" aria-labelledby="title desc">
+  <title id="title">Three identities for a cinema seat guide</title>
+  <desc id="desc">Rowmark with a stepped R, Seatfold with a folding cinema chair, and House Angle with two converging auditorium walls.</desc>
+  <style>
+    .label { font: 600 14px Helvetica, Arial, sans-serif; letter-spacing: 2px }
+    .body { font: 18px Helvetica, Arial, sans-serif }
+  </style>
+  <rect width="1080" height="786" fill="#f1eae0"/>
+  <text x="50" y="54" fill="#514638" class="label">CINEMA SEAT GUIDE  /  IDENTITY STUDIES</text>
+  <g transform="translate(0 82)">
+    <rect width="1080" height="222" fill="#32221e"/>
+    <g transform="translate(54 60)" fill="#edb977">
+      <path fill-rule="evenodd" d="M0 0h59c28 0 43 13 43 34 0 18-10 29-28 33l30 34H76L45 65H24v36H0V0zm24 19v27h33c13 0 21-4 21-14 0-9-7-13-20-13H24z"/>
+      <path d="M0 72h13v8H0zm0 14h13v8H0z" fill="#32221e"/>
+    </g>
+    <text x="195" y="138" fill="#f8e9d7" font-family="Helvetica Neue,Arial,sans-serif" font-size="91" font-weight="700" letter-spacing="-6">Rowmark</text>
+    <path d="M681 48v126" stroke="#876752"/>
+    <text x="721" y="84" fill="#edb977" class="label">THE SEAT MAP</text>
+    <text x="721" y="122" fill="#f8e9d7" class="body"><tspan x="721">A stepped R echoes the aisle.</tspan><tspan x="721" dy="28">Built for row labels and tickets.</tspan></text>
+  </g>
+  <g transform="translate(0 304)">
+    <rect width="1080" height="222" fill="#d5dfd3"/>
+    <g transform="translate(54 55)" stroke="#294c41" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m13 13 20 51q3 9 14 9h43" stroke-width="18"/>
+      <path d="m61 75-25 28m24-27 27 27" stroke-width="10"/>
+      <circle cx="62" cy="73" r="5" fill="#d5dfd3" stroke="none"/>
+    </g>
+    <text x="195" y="139" fill="#233c34" font-family="Georgia,serif" font-size="92" letter-spacing="-6">Seatfold</text>
+    <path d="M681 48v126" stroke="#92a79a"/>
+    <text x="721" y="84" fill="#315647" class="label">THE CINEMA CHAIR</text>
+    <text x="721" y="122" fill="#233c34" class="body"><tspan x="721">A single hinge and a folding seat.</tspan><tspan x="721" dy="28">A familiar shape at icon size.</tspan></text>
+  </g>
+  <g transform="translate(0 526)">
+    <rect width="1080" height="222" fill="#182a3e"/>
+    <g transform="translate(54 56)" fill="none" stroke="#aecde4" stroke-width="9" stroke-linejoin="round">
+      <path d="M4 99V9l42 23v42zM101 99V9L59 32v42z"/>
+      <path d="m6 64 38-14m55 14L61 50" stroke-width="6"/>
+    </g>
+    <text x="190" y="134" fill="#e6edf0" font-family="Helvetica Neue,Arial,sans-serif" font-size="68" font-weight="500" letter-spacing="-4">House Angle</text>
+    <path d="M681 48v126" stroke="#566e82"/>
+    <text x="721" y="84" fill="#aecde4" class="label">THE AUDITORIUM</text>
+    <text x="721" y="122" fill="#e6edf0" class="body"><tspan x="721">Two walls frame a line of sight.</tspan><tspan x="721" dy="28">An architectural identity.</tspan></text>
+  </g>
+</svg>
